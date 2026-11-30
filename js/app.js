@@ -1,5 +1,18 @@
 
 // ==========================================
+// SECURITY HELPER: HTML ESCAPING (XSS GUARD)
+// ==========================================
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// ==========================================
 // LEFT SIDEBAR NAVIGATION CONTROLS (DESKTOP AUTO-HOVER & MOBILE TOUCH)
 // ==========================================
 
@@ -1117,13 +1130,9 @@ function handleLiveSyncAction(payload, isInitialSync = false) {
     }
   }
 
-  // 8. UPDATE_USER_PIN
-  else if (payload.action === "UPDATE_USER_PIN" && payload.userId && payload.password) {
-    const target = AppState.users.find(u => u.id === payload.userId);
-    if (target) {
-      target.password = payload.password;
-      hasChanged = true;
-    }
+  // 8. UPDATE_USER_PIN (Disabled over public broadcast for security; synced via cloud DB)
+  else if (payload.action === "UPDATE_USER_PIN" && payload.userId) {
+    // No-op: PINs are never accepted over unauthenticated public broadcast
   }
 
   // 9. DELETE_USER
@@ -2096,8 +2105,8 @@ function renderLeaveTableRow(leave, showApplicantInfo = false) {
           ` : ''}
         </td>
         <td class="col-desktop-only" data-label="Ground / Reason" style="max-width: 220px;">
-          <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${leave.reason}">
-            ${leave.reason}
+          <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(leave.reason)}">
+            ${escapeHtml(leave.reason)}
           </div>
           ${leave.attachment ? `
             <div style="margin-top: 4px;">
@@ -2142,8 +2151,8 @@ function renderLeaveTableRow(leave, showApplicantInfo = false) {
           <div style="font-size: 0.71rem; color: #334155; margin-top: 1px;">
             ${formatDate(leave.fromDate)} - ${formatDate(leave.toDate)}
           </div>
-          <div style="font-size: 0.7rem; color: #64748b; margin-top: 2px; line-height: 1.25;" title="${leave.reason}">
-            ${leave.reason}
+          <div style="font-size: 0.7rem; color: #64748b; margin-top: 2px; line-height: 1.25;" title="${escapeHtml(leave.reason)}">
+            ${escapeHtml(leave.reason)}
           </div>
           ${leave.attachment ? `
             <div style="margin-top: 3px;">
@@ -2190,8 +2199,8 @@ function renderLeaveTableRow(leave, showApplicantInfo = false) {
         ` : ''}
       </td>
       <td class="col-desktop-only" data-label="Ground / Reason" style="max-width: 220px;">
-        <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${leave.reason}">
-          ${leave.reason}
+        <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(leave.reason)}">
+          ${escapeHtml(leave.reason)}
         </div>
         ${leave.attachment ? `
           <div style="margin-top: 4px;">
@@ -2229,8 +2238,8 @@ function renderLeaveTableRow(leave, showApplicantInfo = false) {
       <td class="col-mobile-only" style="width: 42%; vertical-align: top; padding: 10px 8px;">
         <div style="font-weight: 700; font-size: 0.76rem; color: #0f274c;">${leave.totalDays} Days</div>
         <div style="font-size: 0.71rem; color: #334155; margin-top: 1px;">${formatDate(leave.fromDate)} - ${formatDate(leave.toDate)}</div>
-        <div style="font-size: 0.7rem; color: #64748b; margin-top: 2px; line-height: 1.25;" title="${leave.reason}">
-          ${leave.reason}
+        <div style="font-size: 0.7rem; color: #64748b; margin-top: 2px; line-height: 1.25;" title="${escapeHtml(leave.reason)}">
+          ${escapeHtml(leave.reason)}
         </div>
       </td>
       <td class="col-mobile-only" style="width: 24%; text-align: center; vertical-align: top; padding: 10px 4px;">
@@ -3117,7 +3126,7 @@ function renderMyLeavesMobileCard(leave) {
       <div class="vdesk-mcard-reason">
         <div class="vdesk-mcard-reason-label">Ground / Reason:</div>
         <div class="vdesk-reason-text" style="font-style: normal; color: #1e293b; font-weight: 500; font-size: 0.84rem;">
-          "${leave.reason}"
+          "${escapeHtml(leave.reason)}"
         </div>
       </div>
 
@@ -3198,7 +3207,7 @@ function renderSanctionMobileCard(leave, isDirect = false) {
       <!-- GROUND / REASON -->
       <div class="vdesk-mcard-reason">
         <div class="vdesk-mcard-reason-label">Ground / Reason:</div>
-        <div class="vdesk-reason-text">"${leave.reason}"</div>
+        <div class="vdesk-reason-text">"${escapeHtml(leave.reason)}"</div>
       </div>
 
       <!-- INCHARGE NOTE (IF RECOMMENDED) -->
@@ -3275,7 +3284,7 @@ function renderInchargeMobileCard(leave) {
       <!-- GROUND / REASON -->
       <div class="vdesk-mcard-reason">
         <div class="vdesk-mcard-reason-label">Ground / Reason:</div>
-        <div class="vdesk-reason-text">"${leave.reason}"</div>
+        <div class="vdesk-reason-text">"${escapeHtml(leave.reason)}"</div>
       </div>
 
       <!-- RELIEVING HANDOVER (IF PRESENT) -->
@@ -3368,7 +3377,7 @@ function renderMasterLeaveMobileCard(leave) {
       <div class="vdesk-mcard-reason">
         <div class="vdesk-mcard-reason-label">Ground / Reason:</div>
         <div class="vdesk-reason-text" style="font-style: normal; color: #1e293b; font-weight: 500; font-size: 0.84rem;">
-          "${leave.reason}"
+          "${escapeHtml(leave.reason)}"
         </div>
       </div>
 
@@ -3542,9 +3551,10 @@ function renderInchargeDesk(container) {
         <p>Incharge: <strong>${user.name} (${user.rank})</strong> | Unit: <strong>${branchName}</strong></p>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        ${isSPRole ? `
         <button class="btn btn-outline btn-sm" onclick="forceResetAllLeavesPrompt()" style="color: #ef4444; border-color: #ef4444;" title="Reset all leave applications across all devices to clean slate">
           🗑️ Reset All Leaves
-        </button>
+        </button>` : ''}
         <button class="btn btn-outline btn-sm" onclick="syncWithOfficeDatabase()" title="Fetch latest leave applications and real-time cloud data">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
           Refresh
@@ -3624,7 +3634,7 @@ function renderInchargeDesk(container) {
                     <span class="days-badge"><strong>${leave.totalDays}</strong> Days</span>
                   </td>
                   <td data-label="Ground / Reason">
-                    <div class="vdesk-reason-text">"${leave.reason}"</div>
+                    <div class="vdesk-reason-text">"${escapeHtml(leave.reason)}"</div>
                     ${leave.attachment ? `
                       <span class="vdesk-chip chip-attachment" onclick="viewAttachment('${leave.id}')">
                         📎 Doc Attached: ${leave.attachment.name || 'View'}
@@ -3782,9 +3792,10 @@ function renderSPDesk(container) {
         <p>Sanctioning Authority: <strong>Mayank Gupta, IPS</strong> (SP Cyber Crime, Panchkula)</p>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        ${isSPRole ? `
         <button class="btn btn-outline btn-sm" onclick="forceResetAllLeavesPrompt()" style="color: #ef4444; border-color: #ef4444;" title="Reset all leave applications across all devices to clean slate">
           🗑️ Reset All Leaves
-        </button>
+        </button>` : ''}
         <button class="btn btn-outline btn-sm" onclick="syncWithOfficeDatabase()" title="Fetch latest leave applications and real-time cloud data">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
           Refresh
@@ -3849,7 +3860,7 @@ function renderSPDesk(container) {
                       <span class="days-badge"><strong>${leave.totalDays}</strong> Days</span>
                     </td>
                     <td data-label="Ground / Reason">
-                      <div class="vdesk-reason-text">"${leave.reason}"</div>
+                      <div class="vdesk-reason-text">"${escapeHtml(leave.reason)}"</div>
                       ${leave.attachment ? `
                         <span class="vdesk-chip chip-attachment" onclick="event.stopPropagation(); viewAttachment('${leave.id}')">
                           📎 Doc Attached: ${leave.attachment.name || 'View'}
@@ -4014,7 +4025,7 @@ function openTodaysOnLeaveModal(leavesList, branchIdFilter = null) {
                 <td class="col-desktop-only">
                   <div style="font-weight: 700; color: #0f274c; font-size: 0.92rem;">${leave.applicantName}</div>
                   <div style="font-size: 0.78rem; color: #64748b;">${leave.rank} (${leave.beltNo})</div>
-                  ${leave.reason ? `<div style="font-size: 0.74rem; color: #475569; margin-top: 2px;"><em>"${leave.reason}"</em></div>` : ''}
+                  ${leave.reason ? `<div style="font-size: 0.74rem; color: #475569; margin-top: 2px;"><em>"${escapeHtml(leave.reason)}"</em></div>` : ''}
                 </td>
                 <td class="col-desktop-only">
                   <span class="branch-tag" style="font-size: 0.76rem;">${leave.branchName}</span>
@@ -4048,7 +4059,7 @@ function openTodaysOnLeaveModal(leavesList, branchIdFilter = null) {
                   <div style="font-size: 0.72rem; color: #334155; margin-top: 2px;">
                     ${formatDate(leave.fromDate)} &rarr; ${formatDate(leave.toDate)}
                   </div>
-                  ${leave.reason ? `<div style="font-size: 0.68rem; color: #64748b; margin-top: 2px; line-height: 1.2;">"${leave.reason}"</div>` : ''}
+                  ${leave.reason ? `<div style="font-size: 0.68rem; color: #64748b; margin-top: 2px; line-height: 1.2;">"${escapeHtml(leave.reason)}"</div>` : ''}
                 </td>
                 <td class="col-mobile-only" style="vertical-align: middle; text-align: center; padding: 8px 4px;">
                   <button class="btn btn-outline btn-sm" onclick="closeModals(); openLeaveDetailsModal('${leave.id}')" style="font-size: 0.72rem; padding: 3px 6px;">
@@ -5068,9 +5079,10 @@ function renderMasterRegister(container) {
         <p>Consolidated leave records of all 13 Cyber Wings</p>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        ${isSP ? `
         <button class="btn btn-outline" onclick="forceResetAllLeavesPrompt()" style="border-color: #ef4444; color: #ef4444;" title="Reset all leave applications across all devices to clean slate">
           🗑️ Reset All Leaves
-        </button>
+        </button>` : ''}
         <button class="btn btn-outline" onclick="exportLeavesToCSV()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
           Export to Excel (CSV)
@@ -5859,20 +5871,20 @@ function openViewNoticeModal(noticeId) {
         <span class="notice-badge ${notice.priority === 'URGENT' ? 'urgent' : (notice.category ? notice.category.toLowerCase() : 'general')}" style="font-size: 0.8rem; padding: 4px 10px;">
           ${notice.priority === 'URGENT' ? 'URGENT' : getNoticeCategoryHindi(notice.category)}
         </span>
-        <span class="branch-tag" style="margin-left: 8px;">Target: ${notice.targetBranchName || 'All Branches'}</span>
+        <span class="branch-tag" style="margin-left: 8px;">Target: ${escapeHtml(notice.targetBranchName || 'All Branches')}</span>
       </div>
 
       <h3 style="font-size: 1.15rem; color: #0f274c; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
-        Subject: ${notice.title}
+        Subject: ${escapeHtml(notice.title)}
       </h3>
 
       <div style="font-size: 0.95rem; line-height: 1.7; color: #1e293b; white-space: pre-line; margin-bottom: 30px;">
-        ${notice.content}
+        ${escapeHtml(notice.content)}
       </div>
 
       <div style="display: flex; justify-content: flex-end; margin-top: 40px; padding-top: 20px; border-top: 1px solid #cbd5e1;">
         <div style="text-align: center; min-width: 220px;">
-          <div style="font-weight: 700; color: #0f274c; font-size: 0.95rem;">${notice.postedBy}</div>
+          <div style="font-weight: 700; color: #0f274c; font-size: 0.95rem;">${escapeHtml(notice.postedBy)}</div>
           <div style="font-size: 0.84rem; color: #475569;">State Cyber Crime Branch</div>
           <div style="font-size: 0.8rem; color: #64748b;">Panchkula (Haryana)</div>
         </div>
@@ -6600,14 +6612,12 @@ function filterHolidaysTable() {
 function resetUserPinPrompt(userId) {
   const user = AppState.users.find(u => u.id === userId);
   if (!user) return;
-  const currentPin = user.password || user.pin || "1234";
-  const newPin = prompt(`Set Login Security PIN / Password for:\n${user.name} (${user.rank}, Belt No: ${user.beltNo})`, currentPin);
+  const newPin = prompt(`Set new Login Security PIN / Password for:\n${user.name} (${user.rank}, Belt No: ${user.beltNo})`, "");
   if (newPin !== null && newPin.trim()) {
     user.password = newPin.trim();
     saveData();
-    showToast(`✓ PIN / Password for ${user.name} set to: ${user.password}`, "success");
+    showToast(`✓ Security PIN updated for ${user.name}.`, "success");
     renderApp();
-    broadcastLiveAction({ action: "UPDATE_USER_PIN", userId: user.id, password: user.password });
   }
 }
 
@@ -6870,7 +6880,7 @@ function buildSanctionSlipA4Html(leaveOrId) {
           in respect of <strong>${leave.rank} ${leave.applicantName}</strong>, 
           Belt No. <strong>${leave.beltNo}</strong>, posted in 
           <strong>${leave.branchName}</strong>, State Cyber Crime Unit Panchkula, on the ground of:
-          <em>"${leave.reason}"</em>.
+          <em>"${escapeHtml(leave.reason)}"</em>.
         </p>
 
         ${leave.stationLeave ? `
@@ -7647,7 +7657,7 @@ function openLeaveDetailsModal(leaveId) {
 
       <div style="grid-column: 1 / -1; background: #fff; border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px;">
         <span style="color: #64748b; font-size: 0.78rem;">Reason / Ground for Leave:</span><br>
-        <p style="margin-top: 4px;">${leave.reason}</p>
+        <p style="margin-top: 4px;">${escapeHtml(leave.reason)}</p>
       </div>
 
       <!-- COURT EVIDENCE / DUTY HANDOVER IF APPLICABLE -->
@@ -7800,7 +7810,7 @@ function openInchargeActionModal(leaveId) {
         Leave Type: <strong>${leave.leaveTypeName || leave.leaveType}</strong> | Applied Period: <strong>${leave.totalDays} Days</strong> (${formatDate(leave.fromDate)} to ${formatDate(leave.toDate)})
       </div>
       <div style="margin-top: 6px; color: #1e293b;">
-        Reason: <em>"${leave.reason}"</em>
+        Reason: <em>"${escapeHtml(leave.reason)}"</em>
       </div>
 
       <!-- ATTACHMENT CARD IF PRESENT -->
@@ -7965,7 +7975,7 @@ function openSPActionModal(leaveId) {
         ` : ''}
       </div>
       <div style="margin-top: 6px;">
-        Reason: <em>"${leave.reason}"</em>
+        Reason: <em>"${escapeHtml(leave.reason)}"</em>
       </div>
 
       <!-- ATTACHMENT CARD IF PRESENT -->
@@ -8207,7 +8217,7 @@ function viewAttachment(leaveId) {
         <p><strong>Applicant Officer:</strong> ${leave.applicantName} (${leave.rank}, Belt No. ${leave.beltNo})</p>
         <p><strong>Attached For:</strong> ${leave.leaveTypeName} (${leave.totalDays} Days, ${formatDate(leave.fromDate)} to ${formatDate(leave.toDate)})</p>
         <p style="margin-top: 14px; line-height: 1.6; background: #f8fafc; padding: 12px; border-left: 3px solid #2563eb; font-size: 0.88rem;">
-          "This is to verify that the official has attached legitimate documentation (${att.name}) supporting the stated reason: <em>${leave.reason}</em>. Verified for Haryana Cyber Police records."
+          "This is to verify that the official has attached legitimate documentation (${att.name}) supporting the stated reason: <em>${escapeHtml(leave.reason)}</em>. Verified for Haryana Cyber Police records."
         </p>
         <div style="margin-top: 24px; text-align: right;">
           <div style="font-family: cursive; color: #1e3a8a; font-weight: bold; font-size: 1.1rem;">[Verified Digital Seal]</div>
@@ -8262,7 +8272,7 @@ function openAttachedPdfBlob(leaveId) {
       a.click();
       document.body.removeChild(a);
     } else {
-      const docText = `HARYANA POLICE - STATE CYBER CRIME HEADQUARTERS PANCHKULA\nVERIFIED SUPPORTING DOCUMENT\n\nFile: ${filename}\nApplicant: ${leave.applicantName} (${leave.rank}, Belt No. ${leave.beltNo})\nBranch: ${leave.branchName}\nLeave Period: ${leave.fromDate} to ${leave.toDate}\nReason: ${leave.reason}\n\nStatus: Officially Verified & Logged in DLMS Portal.`;
+      const docText = `HARYANA POLICE - STATE CYBER CRIME HEADQUARTERS PANCHKULA\nVERIFIED SUPPORTING DOCUMENT\n\nFile: ${filename}\nApplicant: ${leave.applicantName} (${leave.rank}, Belt No. ${leave.beltNo})\nBranch: ${leave.branchName}\nLeave Period: ${leave.fromDate} to ${leave.toDate}\nReason: ${escapeHtml(leave.reason)}\n\nStatus: Officially Verified & Logged in DLMS Portal.`;
       const blob = new Blob([docText], { type: "text/plain;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -8341,7 +8351,7 @@ function openSanctionSlipModal(leaveId) {
           in respect of <strong>${leave.rank} ${leave.applicantName}</strong>, 
           Belt No. <strong>${leave.beltNo}</strong>, posted in 
           <strong>${leave.branchName}</strong>, State Cyber Crime Unit Panchkula, on the ground of:
-          <em>"${leave.reason}"</em>.
+          <em>"${escapeHtml(leave.reason)}"</em>.
         </p>
 
         ${leave.stationLeave ? `
@@ -8627,8 +8637,8 @@ function submitOfficerLoginForm() {
   const enteredPin = pinInput ? pinInput.value.trim() : "";
   const expectedPin = target.password || target.pin || "1234";
 
-  if (enteredPin && enteredPin !== expectedPin) {
-    showToast(`Incorrect Security PIN/Password for ${target.name}. (Default: 1234)`, "error");
+  if (!enteredPin || enteredPin !== expectedPin) {
+    showToast(`Invalid or missing Security PIN for ${target.name}.`, "error");
     if (pinInput) {
       pinInput.focus();
       pinInput.select();
@@ -8747,9 +8757,8 @@ function renderLoginScreen(container) {
                 <label class="login-field-label" for="loginPinInput" style="margin-bottom: 0;">
                   Security PIN:
                 </label>
-                <span class="login-pin-badge">Default: 1234</span>
               </div>
-              <input type="password" id="loginPinInput" class="login-input-control" value="1234" placeholder="Enter PIN (Default: 1234)" autocomplete="current-password">
+              <input type="password" id="loginPinInput" class="login-input-control" value="" placeholder="Enter your Security PIN" autocomplete="current-password">
             </div>
 
             <!-- Big Submit Button -->
