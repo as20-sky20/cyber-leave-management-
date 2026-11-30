@@ -618,7 +618,7 @@ function formatInchargeRemarks(remarks) {
   if (remarks.includes("Direct Incharge Submission") || remarks.includes("Applied by Branch Incharge")) {
     return "Branch Incharge";
   }
-  return remarks;
+  return escapeHtml(remarks);
 }
 
 // Compact leave object for ultra-lightweight sync transmission
@@ -2787,14 +2787,14 @@ function openApplicationPreviewModal() {
           ` : ''}
           <tr>
             <th>Specific Reason for Leave</th>
-            <td><em>"${reason}"</em></td>
+            <td><em>"${escapeHtml(reason)}"</em></td>
           </tr>
           <tr>
             <th>Court Evidence / Summons Status</th>
             <td>
               ${courtDuty ? `
-                <span style="color: #dc2626; font-weight: 700;">Yes, Hearing Scheduled:</span> ${courtCaseDetails}<br>
-                Case Diary Handed Over To: <strong>${courtOfficerHandover}</strong>
+                <span style="color: #dc2626; font-weight: 700;">Yes, Hearing Scheduled:</span> ${escapeHtml(courtCaseDetails)}<br>
+                Case Diary Handed Over To: <strong>${escapeHtml(courtOfficerHandover)}</strong>
               ` : `
                 <span style="color: #0f274c; font-weight: 600;">✓ No court evidence or summons scheduled during this period.</span>
               `}
@@ -2802,21 +2802,21 @@ function openApplicationPreviewModal() {
           </tr>
           <tr>
             <th>Charge Handover / Reliever</th>
-            <td>Relieving charge handed over to <strong>${handoverTo}</strong>.</td>
+            <td>Relieving charge handed over to <strong>${escapeHtml(handoverTo)}</strong>.</td>
           </tr>
           <tr>
             <th>Emergency Contact</th>
-            <td><strong>${emergencyContact}</strong></td>
+            <td><strong>${escapeHtml(emergencyContact)}</strong></td>
           </tr>
           <tr>
             <th>Station Leave (Out-of-HQ Details)</th>
             <td>
               ${stationLeave ? `
                 <span style="color: #b45309; font-weight: 700;">Station Leave Permission Requested:</span><br>
-                • Destination: <strong>${stationDestination}</strong> (Nearest Local PS: <strong>${stationLocalPS}</strong>)<br>
-                • Mode of Travel: <strong>${stationTravelMode}</strong><br>
-                • Family Contact: <strong>${stationFamilyContact}</strong><br>
-                • Address during leave: ${stationLeaveAddress}
+                • Destination: <strong>${escapeHtml(stationDestination)}</strong> (Nearest Local PS: <strong>${escapeHtml(stationLocalPS)}</strong>)<br>
+                • Mode of Travel: <strong>${escapeHtml(stationTravelMode)}</strong><br>
+                • Family Contact: <strong>${escapeHtml(stationFamilyContact)}</strong><br>
+                • Address during leave: ${escapeHtml(stationLeaveAddress)}
               ` : `
                 <span style="color: #64748b;">Station leave not required (Stationed at Headquarters).</span>
               `}
@@ -2826,7 +2826,7 @@ function openApplicationPreviewModal() {
             <th>Attachment</th>
             <td>
               ${AppState.currentAttachment ? `
-                <span style="color: #1e40af; font-weight: 600;">📎 ${AppState.currentAttachment.name}</span> (${AppState.currentAttachment.size})
+                <span style="color: #1e40af; font-weight: 600;">📎 ${escapeHtml(AppState.currentAttachment.name)}</span> (${AppState.currentAttachment.size})
               ` : `
                 <span style="color: #64748b;">No document attached.</span>
               `}
@@ -3134,7 +3134,7 @@ function renderMyLeavesMobileCard(leave) {
       ${leave.inchargeRemarks ? `
         <div class="vdesk-mcard-incharge">
           <div class="vdesk-incharge-note" style="font-size: 0.8rem;">
-            <strong>Incharge Note:</strong> "${leave.inchargeRemarks}"
+            <strong>Incharge Note:</strong> "${escapeHtml(leave.inchargeRemarks)}"
           </div>
         </div>
       ` : ''}
@@ -3142,7 +3142,7 @@ function renderMyLeavesMobileCard(leave) {
       <!-- SP NOTE (IF ANY) -->
       ${leave.spSanctionRemarks ? `
         <div style="background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: 6px; padding: 6px 10px; font-size: 0.8rem; color: #9d174d; margin-top: 4px;">
-          <strong>SP Cyber Order:</strong> "${leave.spSanctionRemarks}"
+          <strong>SP Cyber Order:</strong> "${escapeHtml(leave.spSanctionRemarks)}"
         </div>
       ` : ''}
 
@@ -3150,7 +3150,7 @@ function renderMyLeavesMobileCard(leave) {
       ${leave.attachment ? `
         <div style="margin-top: 2px;">
           <span class="vdesk-chip chip-attachment" onclick="event.stopPropagation(); viewAttachment('${leave.id}')">
-            📎 Attached: ${leave.attachment.name || 'View Slip'}
+            📎 Attached: ${escapeHtml(leave.attachment.name || 'View Slip')}
           </span>
         </div>
       ` : ''}
@@ -3214,7 +3214,7 @@ function renderSanctionMobileCard(leave, isDirect = false) {
       ${leave.inchargeRemarks ? `
         <div class="vdesk-mcard-incharge">
           <div class="vdesk-incharge-note">
-            <strong>Incharge Note:</strong> "${leave.inchargeRemarks}"
+            <strong>Incharge Note:</strong> "${escapeHtml(leave.inchargeRemarks)}"
           </div>
         </div>
       ` : ''}
@@ -3224,12 +3224,12 @@ function renderSanctionMobileCard(leave, isDirect = false) {
         <div class="vdesk-mcard-chips">
           ${leave.attachment ? `
             <span class="vdesk-chip chip-attachment" onclick="event.stopPropagation(); viewAttachment('${leave.id}')">
-              📎 Doc Attached: ${leave.attachment.name || 'View Slip'}
+              📎 Doc Attached: ${escapeHtml(leave.attachment.name || 'View Slip')}
             </span>
           ` : ''}
           ${leave.stationLeave ? `
             <span class="vdesk-chip chip-station">
-              🚩 Station Leave: ${leave.stationLeaveAddress || 'Permission Requested'}
+              🚩 Station Leave: ${escapeHtml(leave.stationLeaveAddress || 'Permission Requested')}
             </span>
           ` : ''}
         </div>
@@ -3291,7 +3291,7 @@ function renderInchargeMobileCard(leave) {
       ${leave.handoverTo ? `
         <div class="vdesk-mcard-row" style="font-size: 0.8rem; color: #475569;">
           <span class="vdesk-mcard-row-label">🤝 Handover:</span>
-          <span>${leave.handoverTo}</span>
+          <span>${escapeHtml(leave.handoverTo)}</span>
         </div>
       ` : ''}
 
@@ -3300,12 +3300,12 @@ function renderInchargeMobileCard(leave) {
         <div class="vdesk-mcard-chips">
           ${leave.attachment ? `
             <span class="vdesk-chip chip-attachment" onclick="event.stopPropagation(); viewAttachment('${leave.id}')">
-              📎 Doc Attached: ${leave.attachment.name || 'View Slip'}
+              📎 Doc Attached: ${escapeHtml(leave.attachment.name || 'View Slip')}
             </span>
           ` : ''}
           ${leave.stationLeave ? `
             <span class="vdesk-chip chip-station">
-              🚩 Station Leave: ${leave.stationLeaveAddress || 'Permission Requested'}
+              🚩 Station Leave: ${escapeHtml(leave.stationLeaveAddress || 'Permission Requested')}
             </span>
           ` : ''}
         </div>
@@ -3385,28 +3385,28 @@ function renderMasterLeaveMobileCard(leave) {
       ${leave.handoverTo ? `
         <div class="vdesk-mcard-row" style="font-size: 0.8rem; color: #475569;">
           <span class="vdesk-mcard-row-label">🤝 Handover:</span>
-          <strong>${leave.handoverTo}</strong>
+          <strong>${escapeHtml(leave.handoverTo)}</strong>
         </div>
       ` : ''}
 
       ${leave.stationLeave ? `
         <div class="vdesk-mcard-row" style="font-size: 0.8rem; color: #0f274c;">
           <span class="vdesk-mcard-row-label">🚩 Station Leave:</span>
-          <span>${leave.stationLeaveAddress || 'Permission Requested'}</span>
+          <span>${escapeHtml(leave.stationLeaveAddress || 'Permission Requested')}</span>
         </div>
       ` : ''}
 
       ${leave.inchargeRemarks ? `
         <div class="vdesk-mcard-incharge" style="margin-top: 4px;">
           <div class="vdesk-incharge-note" style="font-size: 0.8rem;">
-            <strong>Incharge Note:</strong> "${leave.inchargeRemarks}"
+            <strong>Incharge Note:</strong> "${escapeHtml(leave.inchargeRemarks)}"
           </div>
         </div>
       ` : ''}
 
       ${leave.spSanctionRemarks ? `
         <div style="background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: 6px; padding: 6px 10px; font-size: 0.8rem; color: #9d174d; margin-top: 4px;">
-          <strong>SP Cyber Order:</strong> "${leave.spSanctionRemarks}"
+          <strong>SP Cyber Order:</strong> "${escapeHtml(leave.spSanctionRemarks)}"
         </div>
       ` : ''}
 
@@ -3637,16 +3637,16 @@ function renderInchargeDesk(container) {
                     <div class="vdesk-reason-text">"${escapeHtml(leave.reason)}"</div>
                     ${leave.attachment ? `
                       <span class="vdesk-chip chip-attachment" onclick="viewAttachment('${leave.id}')">
-                        📎 Doc Attached: ${leave.attachment.name || 'View'}
+                        📎 Doc Attached: ${escapeHtml(leave.attachment.name || 'View')}
                       </span>
                     ` : ''}
                     ${leave.stationLeave ? `
                       <span class="vdesk-chip chip-station">
-                        🚩 Station Leave: ${leave.stationLeaveAddress || 'Permission Requested'}
+                        🚩 Station Leave: ${escapeHtml(leave.stationLeaveAddress || 'Permission Requested')}
                       </span>
                     ` : ''}
                   </td>
-                  <td data-label="Relieving Handover">${leave.handoverTo || "-"}</td>
+                  <td data-label="Relieving Handover">${escapeHtml(leave.handoverTo || "-")}</td>
                   <td data-label="Incharge Action" class="mobile-card-actions">
                     <div class="vdesk-btn-group">
                       <button class="btn btn-primary btn-sm mobile-action-btn" onclick="openInchargeActionModal('${leave.id}')">
@@ -3708,7 +3708,7 @@ function renderInchargeDesk(container) {
                     <td data-label="Leave Type"><span style="font-weight: 700; color: #1e3a8a;">${leave.leaveType}</span></td>
                     <td data-label="Period"><span class="period-dates">${formatDate(leave.fromDate)} &rarr; ${formatDate(leave.toDate)}</span></td>
                     <td data-label="Days"><span class="days-badge"><strong>${leave.totalDays}</strong> Days</span></td>
-                    <td data-label="Incharge Remarks"><div class="vdesk-reason-text">${leave.inchargeRemarks || "-"}</div></td>
+                    <td data-label="Incharge Remarks"><div class="vdesk-reason-text">${escapeHtml(leave.inchargeRemarks || "-")}</div></td>
                     <td data-label="Current Status">${getStatusBadge(leave.status)}</td>
                     <td data-label="Details" class="mobile-card-actions">
                       <button class="btn btn-outline btn-sm mobile-action-btn" onclick="openLeaveDetailsModal('${leave.id}')">
@@ -3869,7 +3869,7 @@ function renderSPDesk(container) {
                       ` : ''}
                       ${leave.stationLeave ? `
                         <span class="vdesk-chip chip-station">
-                          🚩 Station Leave: ${leave.stationLeaveAddress || 'Permission Requested'}
+                          🚩 Station Leave: ${escapeHtml(leave.stationLeaveAddress || 'Permission Requested')}
                         </span>
                       ` : ''}
                     </td>
@@ -6779,12 +6779,12 @@ function buildSitrepOfficialA4Html(targetDate) {
               return `
                 <tr>
                   <td style="text-align: center; font-weight: 700;">${idx + 1}</td>
-                  <td><strong>${l.applicantName}</strong><br><small style="color: #64748b;">${l.rank} (${l.beltNo})</small></td>
-                  <td>${l.branchName}</td>
-                  <td><strong>${l.leaveType}</strong></td>
+                  <td><strong>${escapeHtml(l.applicantName)}</strong><br><small style="color: #64748b;">${escapeHtml(l.rank)} (${escapeHtml(l.beltNo)})</small></td>
+                  <td>${escapeHtml(l.branchName)}</td>
+                  <td><strong>${escapeHtml(l.leaveType)}</strong></td>
                   <td>${formatDate(l.fromDate)} to ${formatDate(l.toDate)}</td>
                   <td style="text-align: center; font-weight: 700;">${l.totalDays}</td>
-                  <td>${l.stationLeave ? `Out of HQ (${l.stationDestination || l.stationLeaveAddress || 'Declared'})` : 'Station HQ'}</td>
+                  <td>${l.stationLeave ? `Out of HQ (${escapeHtml(l.stationDestination || l.stationLeaveAddress || 'Declared')})` : 'Station HQ'}</td>
                   <td><strong>${returnDateStr}</strong></td>
                 </tr>
               `;
@@ -6889,8 +6889,8 @@ function buildSanctionSlipA4Html(leaveOrId) {
           <p style="margin-bottom: 14px; text-indent: 24px;">
             2. Further, permission to leave Headquarters / Station during the above sanctioned leave period is also 
             <strong>GRANTED</strong> to visit the address: 
-            <strong style="text-decoration: underline;">${leave.stationLeaveAddress || "As declared in application"}</strong>. 
-            The officer shall keep his/her mobile phone active at all times on <strong>${leave.emergencyContact}</strong> 
+            <strong style="text-decoration: underline;">${escapeHtml(leave.stationLeaveAddress || "As declared in application")}</strong>. 
+            The officer shall keep his/her mobile phone active at all times on <strong>${escapeHtml(leave.emergencyContact || "")}</strong> 
             and shall report immediately if recalled for any emergent cyber investigation duty.
           </p>
         ` : `
@@ -6901,7 +6901,7 @@ function buildSanctionSlipA4Html(leaveOrId) {
 
         <p style="margin-bottom: 14px; text-indent: 24px;">
           3. It is certified that the official has sufficient leave balance in his/her leave account and necessary handover 
-          of official duties/consoles was made to <strong>${leave.handoverTo || "the Branch Incharge"}</strong>.
+          of official duties/consoles was made to <strong>${escapeHtml(leave.handoverTo || "the Branch Incharge")}</strong>.
         </p>
       </div>
 
@@ -7381,12 +7381,12 @@ function renderDailySitrep(container) {
                     <td>
                       ${l.stationLeave ? `
                         <span style="color: #b45309; font-weight: 700;">Station Leave</span><br>
-                        <small style="color: #475569;">${l.stationDestination || l.stationLeaveAddress || 'At Sanctioned Address'}</small>
+                        <small style="color: #475569;">${escapeHtml(l.stationDestination || l.stationLeaveAddress || 'At Sanctioned Address')}</small>
                       ` : `
                         <span style="color: #166534; font-weight: 600;">At Station HQ</span>
                       `}
                     </td>
-                    <td><strong>${l.emergencyContact || '-'}</strong></td>
+                    <td><strong>${escapeHtml(l.emergencyContact || '-')}</strong></td>
                     <td><strong style="color: #15803d;">${returnDateStr}</strong></td>
                   </tr>
                 `;
@@ -7410,18 +7410,18 @@ function renderDailySitrep(container) {
                 <div class="sitrep-leave-card-top">
                   <span class="sitrep-leave-num">#${idx + 1}</span>
                   <div class="sitrep-leave-officer-info">
-                    <div class="sitrep-officer-name">${l.applicantName}</div>
-                    <div class="sitrep-officer-rank">${l.rank} • Belt: ${l.beltNo}</div>
+                    <div class="sitrep-officer-name">${escapeHtml(l.applicantName)}</div>
+                    <div class="sitrep-officer-rank">${escapeHtml(l.rank)} • Belt: ${escapeHtml(l.beltNo)}</div>
                   </div>
-                  <span class="badge badge-info" style="font-size: 0.72rem;">${l.leaveType}</span>
+                  <span class="badge badge-info" style="font-size: 0.72rem;">${escapeHtml(l.leaveType)}</span>
                 </div>
                 <div class="sitrep-leave-meta-grid">
-                  <div><span class="sitrep-lbl">Branch:</span> <strong>${l.branchName}</strong></div>
+                  <div><span class="sitrep-lbl">Branch:</span> <strong>${escapeHtml(l.branchName)}</strong></div>
                   <div><span class="sitrep-lbl">Duration:</span> <strong>${l.totalDays} Days</strong></div>
                   <div class="full-span"><span class="sitrep-lbl">Period:</span> <strong>${formatDate(l.fromDate)}</strong> to <strong>${formatDate(l.toDate)}</strong></div>
                   <div><span class="sitrep-lbl">Resumption:</span> <strong style="color: #15803d;">${returnDateStr}</strong></div>
-                  <div><span class="sitrep-lbl">Contact:</span> <strong>${l.emergencyContact || '-'}</strong></div>
-                  <div class="full-span"><span class="sitrep-lbl">Station Status:</span> ${l.stationLeave ? `<span style="color:#b45309;font-weight:700;">Out of HQ (${l.stationDestination || l.stationLeaveAddress || 'Declared'})</span>` : '<span style="color:#166534;font-weight:600;">At Station HQ</span>'}</div>
+                  <div><span class="sitrep-lbl">Contact:</span> <strong>${escapeHtml(l.emergencyContact || '-')}</strong></div>
+                  <div class="full-span"><span class="sitrep-lbl">Station Status:</span> ${l.stationLeave ? `<span style="color:#b45309;font-weight:700;">Out of HQ (${escapeHtml(l.stationDestination || l.stationLeaveAddress || 'Declared')})</span>` : '<span style="color:#166534;font-weight:600;">At Station HQ</span>'}</div>
                 </div>
                 <div class="sitrep-leave-card-footer">
                   <span class="sitrep-view-order-link">Tap for Sanction Order & Details &rarr;</span>
@@ -7651,8 +7651,8 @@ function openLeaveDetailsModal(leaveId) {
           <div style="color: #78350f; font-size: 0.82rem; margin-top: 4px;">
             Originally Applied: <strong>${leave.originalDays} Days</strong> (${formatDate(leave.fromDate)} to ${formatDate(leave.originalToDate)}) → 
             Modified / Sanctioned: <strong>${leave.totalDays} Days</strong> (${formatDate(leave.fromDate)} to ${formatDate(leave.toDate)})<br>
-            Curtailing Authority: <strong>${leave.curtailedBy || 'Competent Authority'}</strong>
-            ${leave.curtailReason ? `<br>Ground: <em>"${leave.curtailReason}"</em>` : ''}
+            Curtailing Authority: <strong>${escapeHtml(leave.curtailedBy || 'Competent Authority')}</strong>
+            ${leave.curtailReason ? `<br>Ground: <em>"${escapeHtml(leave.curtailReason)}"</em>` : ''}
           </div>
         </div>
       ` : ''}
@@ -7667,8 +7667,8 @@ function openLeaveDetailsModal(leaveId) {
         <div style="grid-column: 1 / -1; background: #fefce8; border: 1px solid #fef08a; padding: 12px; border-radius: 8px; font-size: 0.84rem;">
           <span style="color: #854d0e; font-weight: 700;">Court Evidence & Appearance Details:</span>
           <div style="color: #713f12; margin-top: 4px;">
-            Case / Court: <strong>${leave.courtCaseDetails || 'Declared'}</strong><br>
-            Case Diary / Pairvi Handover: <strong>${leave.courtHandoverOfficer || 'Nominated Colleague'}</strong>
+            Case / Court: <strong>${escapeHtml(leave.courtCaseDetails || 'Declared')}</strong><br>
+            Case Diary / Pairvi Handover: <strong>${escapeHtml(leave.courtHandoverOfficer || 'Nominated Colleague')}</strong>
           </div>
         </div>
       ` : ''}
@@ -7682,7 +7682,7 @@ function openLeaveDetailsModal(leaveId) {
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
               </div>
               <div>
-                <strong style="color: #0f274c; font-size: 0.88rem;">${leave.attachment.name}</strong>
+                <strong style="color: #0f274c; font-size: 0.88rem;">${escapeHtml(leave.attachment.name)}</strong>
                 <div style="font-size: 0.74rem; color: #64748b;">Size: ${leave.attachment.size || 'Available'} | Type: ${leave.attachment.type || 'Document'}</div>
               </div>
             </div>
@@ -7702,23 +7702,23 @@ function openLeaveDetailsModal(leaveId) {
         <div style="grid-column: 1 / -1; background: #fffbeb; border: 1px solid #fef3c7; padding: 12px; border-radius: 8px;">
           <span style="color: #92400e; font-weight: 700; font-size: 0.82rem;">Station Leave (Out-of-Headquarters) Itinerary:</span>
           <div class="modal-grid-2col" style="margin-top: 6px; font-size: 0.84rem; color: #78350f; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div>Destination: <strong>${leave.stationDestination || 'Not specified'}</strong></div>
-            <div>Local Police Station: <strong>${leave.stationLocalPS || '-'}</strong></div>
-            <div>Mode of Travel: <strong>${leave.stationTravelMode || '-'}</strong></div>
-            <div>Family Emergency Contact: <strong>${leave.stationFamilyContact || '-'}</strong></div>
-            <div style="grid-column: 1 / -1;">Residential Address during Leave: <strong>${leave.stationLeaveAddress || '-'}</strong></div>
+            <div>Destination: <strong>${escapeHtml(leave.stationDestination || 'Not specified')}</strong></div>
+            <div>Local Police Station: <strong>${escapeHtml(leave.stationLocalPS || '-')}</strong></div>
+            <div>Mode of Travel: <strong>${escapeHtml(leave.stationTravelMode || '-')}</strong></div>
+            <div>Family Emergency Contact: <strong>${escapeHtml(leave.stationFamilyContact || '-')}</strong></div>
+            <div style="grid-column: 1 / -1;">Residential Address during Leave: <strong>${escapeHtml(leave.stationLeaveAddress || '-')}</strong></div>
           </div>
         </div>
       ` : ""}
 
       <div style="background: #f8fafc; padding: 12px; border-radius: 8px;">
         <span style="color: #64748b; font-size: 0.78rem;">Duty Charge Handover:</span><br>
-        <strong>${leave.handoverTo || "Branch Incharge"}</strong>
+        <strong>${escapeHtml(leave.handoverTo || "Branch Incharge")}</strong>
       </div>
 
       <div style="background: #f8fafc; padding: 12px; border-radius: 8px;">
         <span style="color: #64748b; font-size: 0.78rem;">Emergency Mobile:</span><br>
-        <strong>${leave.emergencyContact}</strong>
+        <strong>${escapeHtml(leave.emergencyContact || "")}</strong>
       </div>
 
       <!-- APPROVAL AUDIT LOG -->
@@ -7726,14 +7726,14 @@ function openLeaveDetailsModal(leaveId) {
         <h5 style="color: #0f274c; font-weight: 700; margin-bottom: 8px;">Approval Workflow & Audit Trail</h5>
         <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.82rem;">
           <div style="padding: 8px 12px; background: #f1f5f9; border-radius: 6px;">
-            <strong>1. Application Submitted:</strong> ${leave.appliedAt} by ${leave.applicantName}
+            <strong>1. Application Submitted:</strong> ${leave.appliedAt} by ${escapeHtml(leave.applicantName)}
           </div>
           <div style="padding: 8px 12px; background: ${leave.inchargeActionAt ? '#eff6ff' : '#f8fafc'}; border-radius: 6px;">
             <strong>2. ${isApplicantIncharge ? 'Branch Incharge:' : 'Branch Incharge Recommendation:'}</strong> ${formatInchargeRemarks(leave.inchargeRemarks) || "Pending Incharge Review"}
             ${leave.inchargeActionAt ? `<br><small style="color: #64748b;">Date: ${leave.inchargeActionAt}</small>` : ''}
           </div>
           <div style="padding: 8px 12px; background: ${leave.spActionAt ? '#f0fdf4' : '#f8fafc'}; border-radius: 6px;">
-            <strong>3. SP Cyber Sanction Order:</strong> ${leave.spRemarks || "Pending SP Sanction"}
+            <strong>3. SP Cyber Sanction Order:</strong> ${escapeHtml(leave.spRemarks || "Pending SP Sanction")}
             ${leave.spActionAt ? `<br><small style="color: #64748b;">Sanction Order No: ${leave.sanctionNo} | Date: ${leave.spActionAt}</small>` : ''}
           </div>
         </div>
@@ -7818,12 +7818,12 @@ function openInchargeActionModal(leaveId) {
       <!-- ATTACHMENT CARD IF PRESENT -->
       ${leave.attachment ? `
         <div style="margin-top: 10px; padding: 8px 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; display: flex; align-items: center; justify-content: space-between;">
-          <span style="font-size: 0.82rem; color: #1e40af;">📎 Supporting Attachment: <strong>${leave.attachment.name}</strong></span>
+          <span style="font-size: 0.82rem; color: #1e40af;">📎 Supporting Attachment: <strong>${escapeHtml(leave.attachment.name)}</strong></span>
           <button type="button" class="btn btn-outline btn-sm" onclick="viewAttachment('${leave.id}')" style="background: #fff;">View Document</button>
         </div>
       ` : ''}
 
-      ${leave.stationLeave ? `<div style="color: #b45309; font-weight: 600; margin-top: 6px;">Station Leave Permission Requested (${leave.stationLeaveAddress})</div>` : ''}
+      ${leave.stationLeave ? `<div style="color: #b45309; font-weight: 600; margin-top: 6px;">Station Leave Permission Requested (${escapeHtml(leave.stationLeaveAddress)})</div>` : ''}
     </div>
 
     <!-- CURTAIL / REDUCE LEAVE DAYS CONTROL -->
@@ -7983,7 +7983,7 @@ function openSPActionModal(leaveId) {
       <!-- ATTACHMENT CARD IF PRESENT -->
       ${leave.attachment ? `
         <div style="margin-top: 10px; padding: 8px 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; display: flex; align-items: center; justify-content: space-between;">
-          <span style="font-size: 0.82rem; color: #1e40af;">📎 Supporting Attachment: <strong>${leave.attachment.name}</strong></span>
+          <span style="font-size: 0.82rem; color: #1e40af;">📎 Supporting Attachment: <strong>${escapeHtml(leave.attachment.name)}</strong></span>
           <button type="button" class="btn btn-outline btn-sm" onclick="viewAttachment('${leave.id}')" style="background: #fff;">View Document</button>
         </div>
       ` : ''}
@@ -7997,7 +7997,7 @@ function openSPActionModal(leaveId) {
           <strong>Direct SP Sanction:</strong> Application is pending branch review. As SP Cyber, you may directly sanction or modify this application.
         </div>
       `}
-      ${leave.stationLeave ? `<div style="color: #b45309; font-weight: 700; margin-top: 6px;">Station Leave Permission Requested: ${leave.stationLeaveAddress}</div>` : ''}
+      ${leave.stationLeave ? `<div style="color: #b45309; font-weight: 700; margin-top: 6px;">Station Leave Permission Requested: ${escapeHtml(leave.stationLeaveAddress)}</div>` : ''}
     </div>
 
     <!-- SP CURTAIL / REDUCE DAYS CONTROL -->
@@ -8360,8 +8360,8 @@ function openSanctionSlipModal(leaveId) {
           <p>
             2. Further, permission to leave Headquarters / Station during the above sanctioned leave period is also 
             <strong>GRANTED</strong> to visit the address: 
-            <span class="highlight-var">${leave.stationLeaveAddress || "As declared in application"}</span>. 
-            The officer shall keep his/her mobile phone active at all times on <strong>${leave.emergencyContact}</strong> 
+            <span class="highlight-var">${escapeHtml(leave.stationLeaveAddress || "As declared in application")}</span>. 
+            The officer shall keep his/her mobile phone active at all times on <strong>${escapeHtml(leave.emergencyContact || "")}</strong> 
             and shall report immediately if recalled for any emergent cyber investigation duty.
           </p>
         ` : `
@@ -8372,7 +8372,7 @@ function openSanctionSlipModal(leaveId) {
 
         <p>
           3. It is certified that the official has sufficient leave balance in his/her leave account and necessary handover 
-          of official duties/consoles was made to <strong>${leave.handoverTo || "the Branch Incharge"}</strong>.
+          of official duties/consoles was made to <strong>${escapeHtml(leave.handoverTo || "the Branch Incharge")}</strong>.
         </p>
       </div>
 
@@ -8572,8 +8572,10 @@ function showToast(message, type = "info") {
         (type === 'error' ? '<circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>' : 
         '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>')}
     </svg>
-    <span>${message}</span>
+    <span></span>
   `;
+  const span = toast.querySelector("span");
+  if (span) span.textContent = String(message || "");
 
   container.appendChild(toast);
 
