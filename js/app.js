@@ -326,6 +326,12 @@ function loadFromLocalStorage() {
 
       if (rawLeaves) {
         AppState.leaves = JSON.parse(rawLeaves);
+        // Security filter: Purge automated test / PoC records from local cache
+        AppState.leaves = (AppState.leaves || []).filter(l => 
+          l && l.id && !['LV-2026-012', 'LV-2026-013', 'LV-2026-014'].includes(l.id) &&
+          !(l.reason && (l.reason.includes('PoC') || l.reason.includes('__xss') || l.reason.includes('<img')))
+        );
+        localStorage.setItem("cyber_police_leaves", JSON.stringify(AppState.leaves));
         AppState.leaves.forEach(l => {
           if (!l.originalDays) l.originalDays = l.totalDays;
           if (!l.originalToDate) l.originalToDate = l.toDate;
@@ -352,7 +358,8 @@ function loadFromLocalStorage() {
       }
 
       if (rawNotices) {
-        AppState.notices = JSON.parse(rawNotices);
+        AppState.notices = (JSON.parse(rawNotices) || []).filter(n => n && n.id !== 'NOT-2026-013' && !(n.title && n.title.includes('onerror')));
+        localStorage.setItem("cyber_police_notices", JSON.stringify(AppState.notices));
       } else {
         AppState.notices = (typeof DEFAULT_NOTICES !== "undefined") ? DEFAULT_NOTICES : [];
       }
@@ -469,8 +476,13 @@ async function fetchFromCloudDatabase(silent = false) {
       const rows = await res.json();
       if (Array.isArray(rows) && rows.length > 0) {
         const cloudRecord = rows[0];
-        const cloudLeaves = Array.isArray(cloudRecord.leaves) ? cloudRecord.leaves : [];
-        const cloudNotices = Array.isArray(cloudRecord.notices) ? cloudRecord.notices : [];
+        let cloudLeaves = (Array.isArray(cloudRecord.leaves) ? cloudRecord.leaves : []).filter(cl => 
+          cl && cl.id && !['LV-2026-012', 'LV-2026-013', 'LV-2026-014'].includes(cl.id) &&
+          !(cl.reason && (cl.reason.includes('PoC') || cl.reason.includes('__xss') || cl.reason.includes('<img')))
+        );
+        let cloudNotices = (Array.isArray(cloudRecord.notices) ? cloudRecord.notices : []).filter(cn => 
+          cn && cn.id !== 'NOT-2026-013' && !(cn.title && cn.title.includes('onerror'))
+        );
         const cloudUsers = Array.isArray(cloudRecord.custom_users) ? cloudRecord.custom_users : [];
 
         let hasChanged = false;
@@ -561,7 +573,11 @@ async function pushToCloudDatabase() {
   if (_isCloudPushing) return;
   _isCloudPushing = true;
   try {
-    const compactLeaves = (AppState.leaves || []).map(compactLeaveForSync);
+    const cleanLeavesList = (AppState.leaves || []).filter(l => 
+      l && l.id && !['LV-2026-012', 'LV-2026-013', 'LV-2026-014'].includes(l.id) &&
+      !(l.reason && (l.reason.includes('PoC') || l.reason.includes('__xss') || l.reason.includes('<img')))
+    );
+    const compactLeaves = cleanLeavesList.map(compactLeaveForSync);
     const customUsers = (AppState.users || []).filter(u => u.isCustomOfficer);
     const payload = {
       leaves: compactLeaves,
@@ -2111,7 +2127,7 @@ function renderLeaveTableRow(leave, showApplicantInfo = false) {
           ${leave.attachment ? `
             <div style="margin-top: 4px;">
               <a href="javascript:void(0)" onclick="viewAttachment('${leave.id}')" style="font-size: 0.72rem; color: #2563eb; text-decoration: underline; font-weight: 600; display: inline-flex; align-items: center; gap: 3px;">
-                📎 ${leave.attachment.name}
+                📎 ${escapeHtml(leave.attachment.name)}
               </a>
             </div>
           ` : ''}
@@ -2205,7 +2221,7 @@ function renderLeaveTableRow(leave, showApplicantInfo = false) {
         ${leave.attachment ? `
           <div style="margin-top: 4px;">
             <a href="javascript:void(0)" onclick="viewAttachment('${leave.id}')" style="font-size: 0.72rem; color: #2563eb; text-decoration: underline; font-weight: 600; display: inline-flex; align-items: center; gap: 3px;">
-              📎 ${leave.attachment.name}
+              📎 ${escapeHtml(leave.attachment.name)}
             </a>
           </div>
         ` : ''}
@@ -3414,7 +3430,7 @@ function renderMasterLeaveMobileCard(leave) {
       ${leave.attachment ? `
         <div style="margin-top: 2px;">
           <span class="vdesk-chip chip-attachment" onclick="event.stopPropagation(); viewAttachment('${leave.id}')">
-            📎 Attached: ${leave.attachment.name || 'View Slip'}
+            📎 Attached: ${escapeHtml(leave.attachment.name || 'View Slip')}
           </span>
         </div>
       ` : ''}
@@ -3864,7 +3880,7 @@ function renderSPDesk(container) {
                       <div class="vdesk-reason-text">"${escapeHtml(leave.reason)}"</div>
                       ${leave.attachment ? `
                         <span class="vdesk-chip chip-attachment" onclick="event.stopPropagation(); viewAttachment('${leave.id}')">
-                          📎 Doc Attached: ${leave.attachment.name || 'View'}
+                          📎 Doc Attached: ${escapeHtml(leave.attachment.name || 'View')}
                         </span>
                       ` : ''}
                       ${leave.stationLeave ? `
@@ -8145,14 +8161,14 @@ function viewAttachment(leaveId) {
   const downloadBtn = document.getElementById("attachmentDownloadBtn");
   const nativePdfBtn = document.getElementById("attachmentNativePdfBtn");
 
-  if (titleEl) titleEl.innerHTML = `Supporting Attachment: <strong>${att.name}</strong> (${att.size || ''})`;
+  if (titleEl) titleEl.innerHTML = `Supporting Attachment: <strong>${escapeHtml(att.name)}</strong> (${escapeHtml(att.size || '')})`;
 
   const isPdf = (att.type === "application/pdf") || (att.name && att.name.toLowerCase().endsWith(".pdf"));
 
   if (att.dataUrl && (att.type.startsWith("image/") || att.type === "image/png" || att.type === "image/jpeg")) {
     contentEl.innerHTML = `
       <div style="padding: 10px;">
-        <img src="${att.dataUrl}" alt="${att.name}" style="max-width: 100%; max-height: 60vh; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
+        <img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" style="max-width: 100%; max-height: 60vh; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
       </div>
     `;
     downloadBtn.href = att.dataUrl;
@@ -8166,8 +8182,8 @@ function viewAttachment(leaveId) {
           <div class="pdf-file-info">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
             <div>
-              <strong>${att.name}</strong>
-              <div style="font-size: 0.78rem; color: #64748b;">PDF Document • ${att.size || 'Official File'}</div>
+              <strong>${escapeHtml(att.name)}</strong>
+              <div style="font-size: 0.78rem; color: #64748b;">PDF Document • ${escapeHtml(att.size || 'Official File')}</div>
             </div>
           </div>
           <div class="pdf-mobile-btns">
