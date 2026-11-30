@@ -3771,6 +3771,7 @@ function renderInchargeDesk(container) {
 // ==========================================
 function renderSPDesk(container) {
   const user = AppState.currentUser;
+  const isSPRole = user && (user.role === "sp_cyber" || user.role === "admin" || user.id === "INCH-ADMIN");
   
   // All leave applications requiring SP review / sanction
   // Show RECOMMENDED (forwarded by branch incharge) first, followed by PENDING_INCHARGE
@@ -5053,6 +5054,7 @@ function exportBranchesToCSV() {
 // ==========================================
 function renderMasterRegister(container) {
   const user = AppState.currentUser;
+  const isSP = user && (user.role === "sp_cyber" || user.role === "admin");
   const canViewRegister = user && (user.role === "sp_cyber" || user.role === "admin" || user.id === "INCH-ADMIN");
 
   if (!canViewRegister) {
