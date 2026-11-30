@@ -205,7 +205,9 @@ while ($true) {
             $mime = Get-MimeType $filePath
             $respHeader = "HTTP/1.1 200 OK`r`n" +
                           "Content-Type: $mime`r`n" +
-                          "Access-Control-Allow-Origin: *`r`n" +
+                          "X-Content-Type-Options: nosniff`r`n" +
+                          "X-Frame-Options: SAMEORIGIN`r`n" +
+                          "Referrer-Policy: strict-origin-when-cross-origin`r`n" +
                           "Content-Length: $($fileBytes.Length)`r`n`r`n"
             $hdrBytes = [System.Text.Encoding]::UTF8.GetBytes($respHeader)
             $stream.Write($hdrBytes, 0, $hdrBytes.Length)
