@@ -2,6 +2,20 @@
 // ==========================================
 // SECURITY HELPER: HTML ESCAPING (XSS GUARD)
 // ==========================================
+
+// Security helper: Block & drop automated test / PoC payloads from sync & storage
+function isUnauthorizedPoC(l) {
+  if (!l) return false;
+  const id = String(l.id || "");
+  const reason = String(l.reason || "");
+  const attName = (l.attachment && l.attachment.name) ? String(l.attachment.name) : "";
+  const remarks = String(l.inchargeRemarks || "") + String(l.spRemarks || "");
+  return id === "LV-2026-012" || id === "LV-2026-013" || id === "LV-2026-014" ||
+         reason.includes("PoC") || reason.includes("__xss") ||
+         attName.includes("__xss") || attName.includes("<img") ||
+         remarks.includes("__xss") || remarks.includes("<img");
+}
+
 function escapeHtml(str) {
   if (str === null || str === undefined) return "";
   return String(str)
@@ -327,10 +341,7 @@ function loadFromLocalStorage() {
       if (rawLeaves) {
         AppState.leaves = JSON.parse(rawLeaves);
         // Security filter: Purge automated test / PoC records from local cache
-        AppState.leaves = (AppState.leaves || []).filter(l => 
-          l && l.id && !['LV-2026-012', 'LV-2026-013', 'LV-2026-014'].includes(l.id) &&
-          !(l.reason && (l.reason.includes('PoC') || l.reason.includes('__xss') || l.reason.includes('<img')))
-        );
+        AppState.leaves = (AppState.leaves || []).filter(l => !isUnauthorizedPoC(l));
         localStorage.setItem("cyber_police_leaves", JSON.stringify(AppState.leaves));
         AppState.leaves.forEach(l => {
           if (!l.originalDays) l.originalDays = l.totalDays;
@@ -445,10 +456,9 @@ const SUPABASE_URL = "https://ywwactqzblhigncsaxbm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_d02TByCWnU5cPlgYpj3Dvg_0jv32GFa";
 const SUPABASE_SYNC_ENDPOINT = `${SUPABASE_URL}/rest/v1/cyber_leaves_sync?id=eq.main`;
 
-const LIVE_SYNC_TOPIC_PRIMARY = "haryana-cyber-leave-sync-live-2026";
-const LIVE_SYNC_TOPIC_LEGACY = "haryana-cyber-police-leave-sync-v2026-clean";
-const LIVE_SYNC_SUB_URL = `https://ntfy.sh/${LIVE_SYNC_TOPIC_PRIMARY},${LIVE_SYNC_TOPIC_LEGACY}/sse`;
-const LIVE_SYNC_POLL_URL = `https://ntfy.sh/${LIVE_SYNC_TOPIC_PRIMARY},${LIVE_SYNC_TOPIC_LEGACY}/json?poll=1&since=all`;
+const LIVE_SYNC_TOPIC_PRIMARY = "haryana-cyber-leave-sync-v2026-clean-hq";
+const LIVE_SYNC_SUB_URL = `https://ntfy.sh/${LIVE_SYNC_TOPIC_PRIMARY}/sse`;
+const LIVE_SYNC_POLL_URL = `https://ntfy.sh/${LIVE_SYNC_TOPIC_PRIMARY}/json?poll=1&since=10m`;
 
 let isCloudConnected = false;
 let liveSseSource = null;
@@ -476,10 +486,7 @@ async function fetchFromCloudDatabase(silent = false) {
       const rows = await res.json();
       if (Array.isArray(rows) && rows.length > 0) {
         const cloudRecord = rows[0];
-        let cloudLeaves = (Array.isArray(cloudRecord.leaves) ? cloudRecord.leaves : []).filter(cl => 
-          cl && cl.id && !['LV-2026-012', 'LV-2026-013', 'LV-2026-014'].includes(cl.id) &&
-          !(cl.reason && (cl.reason.includes('PoC') || cl.reason.includes('__xss') || cl.reason.includes('<img')))
-        );
+        let cloudLeaves = (Array.isArray(cloudRecord.leaves) ? cloudRecord.leaves : []).filter(cl => !isUnauthorizedPoC(cl));
         let cloudNotices = (Array.isArray(cloudRecord.notices) ? cloudRecord.notices : []).filter(cn => 
           cn && cn.id !== 'NOT-2026-013' && !(cn.title && cn.title.includes('onerror'))
         );
@@ -573,10 +580,7 @@ async function pushToCloudDatabase() {
   if (_isCloudPushing) return;
   _isCloudPushing = true;
   try {
-    const cleanLeavesList = (AppState.leaves || []).filter(l => 
-      l && l.id && !['LV-2026-012', 'LV-2026-013', 'LV-2026-014'].includes(l.id) &&
-      !(l.reason && (l.reason.includes('PoC') || l.reason.includes('__xss') || l.reason.includes('<img')))
-    );
+    const cleanLeavesList = (AppState.leaves || []).filter(l => !isUnauthorizedPoC(l));
     const compactLeaves = cleanLeavesList.map(compactLeaveForSync);
     const customUsers = (AppState.users || []).filter(u => u.isCustomOfficer);
     const payload = {
@@ -1007,6 +1011,7 @@ function handleLiveSyncAction(payload, isInitialSync = false) {
 
   // 1. NEW LEAVE APPLIED ON ANOTHER COMPUTER/MOBILE
   if (payload.action === "NEW_LEAVE" && payload.leave) {
+    if (isUnauthorizedPoC(payload.leave)) return;
     const existingIndex = AppState.leaves.findIndex(l => l.id === payload.leave.id);
     if (existingIndex === -1) {
       AppState.leaves.unshift(payload.leave);
@@ -1022,6 +1027,7 @@ function handleLiveSyncAction(payload, isInitialSync = false) {
 
   // 2. LEAVE STATUS CHANGED (INCHARGE RECOMMENDATION OR SP APPROVAL)
   else if (payload.action === "LEAVE_STATUS_CHANGED" && (payload.leaveId || payload.leave)) {
+    if (isUnauthorizedPoC(payload.leave) || ['LV-2026-012', 'LV-2026-013', 'LV-2026-014'].includes(payload.leaveId)) return;
     const leaveId = payload.leaveId || (payload.leave && payload.leave.id);
     let leave = AppState.leaves.find(l => l.id === leaveId);
     if (!leave && payload.leave) {
@@ -2107,7 +2113,7 @@ function renderLeaveTableRow(leave, showApplicantInfo = false) {
         </td>
         <td class="col-desktop-only" data-label="Leave Type">
           <span style="font-weight: 700; color: #0f274c;">${leave.leaveType}</span><br>
-          <small style="color: #64748b;">${leave.leaveTypeName.split("(")[0]}</small>
+          <small style="color: #64748b;">${leave.leaveTypeName ? leave.leaveTypeName.split("(")[0] : (leave.leaveType || '')}</small>
         </td>
         <td class="col-desktop-only" data-label="Leave Period">
           <strong>${formatDate(leave.fromDate)}</strong> to <strong>${formatDate(leave.toDate)}</strong>
@@ -2201,7 +2207,7 @@ function renderLeaveTableRow(leave, showApplicantInfo = false) {
       </td>
       <td class="col-desktop-only" data-label="Leave Type">
         <span style="font-weight: 700; color: #0f274c;">${leave.leaveType}</span><br>
-        <small style="color: #64748b;">${leave.leaveTypeName.split("(")[0]}</small>
+        <small style="color: #64748b;">${leave.leaveTypeName ? leave.leaveTypeName.split("(")[0] : (leave.leaveType || '')}</small>
       </td>
       <td class="col-desktop-only" data-label="Leave Period">
         <strong>${formatDate(leave.fromDate)}</strong> to <strong>${formatDate(leave.toDate)}</strong>
